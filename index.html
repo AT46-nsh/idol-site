@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>マイアイドルコレクション</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f4f4f7;
+      color: #222;
+    }
+    header {
+      background: #ff7aa8;
+      color: #fff;
+      padding: 16px 24px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+    main {
+      max-width: 1100px;
+      margin: 16px auto 32px;
+      padding: 0 12px;
+    }
+    section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 16px 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      margin-bottom: 16px;
+    }
+    section h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+      border-left: 4px solid #ff7aa8;
+      padding-left: 8px;
+    }
+    form {
+      display: grid;
+      gap: 10px;
+    }
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: block;
+      margin-bottom: 4px;
+    }
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fafafa;
+    }
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+    input[type="file"] {
+      font-size: 0.85rem;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .note {
+      font-size: 0.8rem;
+      color: #666;
+    }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.07s ease, box-shadow 0.07s ease, opacity 0.1s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    button:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: none;
+      opacity: 0.9;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #ff7aa8, #ff9ec2);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(255, 122, 168, 0.4);
+    }
+    .btn-secondary {
+      background: #eee;
+      color: #444;
+    }
+    .btn-danger {
+      background: #ff4b6b;
+      color: #fff;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .toolbar input[type="text"],
+    .toolbar select {
+      max-width: 220px;
+      background: #fff;
+    }
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* カード一覧 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .card-sub {
+      font-size: 0.8rem;
+      color: #777;
+    }
+    .thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .thumbs img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid #eee;
+      transition: transform 0.1s ease;
+    }
+    .thumbs img:hover {
+      transform: scale(1.05);
+    }
+    .card-notes {
+      font-size: 0.82rem;
+      color: #444;
+      white-space: pre-wrap;
+      margin-top: 4px;
+    }
+    .card-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 20px 8px;
+      font-size: 0.9rem;
+      color: #777;
+    }
+
+    /* モーダル（画像拡大） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-backdrop.show {
+      display: flex;
+    }
+    .modal {
+      background: #111;
+      padding: 10px;
+      border-radius: 10px;
+      max-width: 90vw;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .modal img {
+      max-width: 80vw;
+      max-height: 70vh;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #000;
+    }
+    .modal-caption {
+      color: #f0f0f0;
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .modal-close {
+      align-self: flex-end;
+    }
+
+    @media (max-width: 600px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>マイアイドルコレクション</h1>
+    <p>お気に入りのアイドルの名前・グループ・特徴・写真を、自分だけの秘密ノートとして保存。</p>
+  </header>
+
+  <main>
+    <!-- 追加フォーム -->
+    <section>
+      <h2>アイドルを追加</h2>
+      <form id="idol-form">
+        <div class="form-row">
+          <div>
+            <label for="name">名前</label>
+            <input id="name" type="text" required placeholder="例：山田 花子" />
+          </div>
+          <div>
+            <label for="group">グループ名</label>
+            <input id="group" type="text" placeholder="例：〇〇48 / 〇〇坂46 / ソロ など" />
+          </div>
+        </div>
+
+        <div>
+          <label for="notes">特徴・メモ</label>
+          <textarea id="notes" placeholder="好きなところ・雰囲気・参加したイベントメモなど自由に"></textarea>
+        </div>
+
+        <div>
+          <label for="images">写真（複数選択可・ローカル保存）</label>
+          <input id="images" type="file" accept="image/*" multiple />
+          <div class="note">
+            ※画像データはこのブラウザ内（IndexedDB）にのみ保存されます。<br>
+            ※たくさん保存する場合は、同じブラウザ・同じPCで使うようにしてください。
+          </div>
+        </div>
+
+        <div style="margin-top:8px; display:flex; gap:8px; justify-content:flex-end;">
+          <button type="reset" class="btn-secondary">リセット</button>
+          <button type="submit" class="btn-primary">保存</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 検索・フィルタ -->
+    <section>
+      <h2>一覧・検索</h2>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input id="search-name" type="text" placeholder="名前で検索" />
+          <input id="search-group" type="text" placeholder="グループ名で検索" />
+        </div>
+        <button id="clear-filter" class="btn-secondary">検索条件リセット</button>
+      </div>
+      <div id="idol-list" class="grid"></div>
+      <div id="empty-message" class="empty-state" style="display:none;">
+        まだ登録されていません。上のフォームから、推しを追加してみてください。
+      </div>
+    </section>
+  </main>
+
+  <!-- 画像拡大モーダル -->
+  <div id="modal-backdrop" class="modal-backdrop">
+    <div class="modal">
+      <button class="btn-secondary modal-close" id="modal-close">閉じる</button>
+      <img id="modal-image" src="" alt="idol image" />
+      <div class="modal-caption">
+        <span id="modal-name"></span>
+        <span id="modal-group"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== IndexedDB 設定 ======
+    const DB_NAME = 'my-idol-db';
+    const DB_VERSION = 1;
+    const STORE_IDOLS = 'idols';
+
+    /** IndexedDB を開く */
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+
+        req.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(STORE_IDOLS)) {
+            db.createObjectStore(STORE_IDOLS, { keyPath: 'id' });
+          }
+        };
+
+        req.onsuccess = (event) => {
+          resolve(event.target.result);
+        };
+
+        req.onerror = (event) => {
+          reject(event.target.error);
+        };
+      });
+    }
+
+    /** すべてのアイドルを読み出し */
+    async function getAllIdols() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_IDOLS, 'readonly');
+        const store = tx.objectStore(STORE_IDOLS);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    /** アイドルを保存（追加） */
+    async function saveIdol(idol) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_IDOLS, 'readwrite');
+        const store = tx.objectStore(STORE_IDOLS);
+        const req = store.put(idol);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    /** アイドル削除 */
+    async function deleteIdol(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_IDOLS, 'readwrite');
+        const store = tx.objectStore(STORE_IDOLS);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // ====== ユーティリティ ======
+    function createId() {
+      if (window.crypto && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      return 'idol-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = (e) => reject(e);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ====== DOM 要素 ======
+    const idolForm = document.getElementById('idol-form');
+    const nameInput = document.getElementById('name');
+    const groupInput = document.getElementById('group');
+    const notesInput = document.getElementById('notes');
+    const imagesInput = document.getElementById('images');
+
+    const listContainer = document.getElementById('idol-list');
+    const emptyMessage = document.getElementById('empty-message');
+
+    const searchNameInput = document.getElementById('search-name');
+    const searchGroupInput = document.getElementById('search-group');
+    const clearFilterBtn = document.getElementById('clear-filter');
+
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalImage = document.getElementById('modal-image');
+    const modalName = document.getElementById('modal-name');
+    const modalGroup = document.getElementById('modal-group');
+    const modalCloseBtn = document.getElementById('modal-close');
+
+    let idolCache = []; // メモリ上の一覧（フィルタ用）
+
+    // ====== レンダリング ======
+    function renderList() {
+      const qName = searchNameInput.value.trim().toLowerCase();
+      const qGroup = searchGroupInput.value.trim().toLowerCase();
+
+      const filtered = idolCache.filter((idol) => {
+        const matchName = !qName || idol.name.toLowerCase().includes(qName);
+        const matchGroup = !qGroup || (idol.group || '').toLowerCase().includes(qGroup);
+        return matchName && matchGroup;
+      });
+
+      listContainer.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyMessage.style.display = 'block';
+        return;
+      } else {
+        emptyMessage.style.display = 'none';
+      }
+
+      // 新しい順（作成日時降順）で並べる
+      filtered.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+      for (const idol of filtered) {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const header = document.createElement('div');
+        header.className = 'card-header';
+
+        const titleBox = document.createElement('div');
+        const title = document.createElement('div');
+        title.className = 'card-title';
+        title.textContent = idol.name || '(名前未設定)';
+
+        const sub = document.createElement('div');
+        sub.className = 'card-sub';
+        sub.textContent = idol.group ? idol.group : 'グループ未設定';
+
+        titleBox.appendChild(title);
+        titleBox.appendChild(sub);
+        header.appendChild(titleBox);
+
+        card.appendChild(header);
+
+        if (idol.images && idol.images.length > 0) {
+          const thumbs = document.createElement('div');
+          thumbs.className = 'thumbs';
+
+          idol.images.forEach((img, idx) => {
+            const imgEl = document.createElement('img');
+            imgEl.src = img.dataUrl;
+            imgEl.alt = img.name || `image-${idx}`;
+            imgEl.title = img.name || '';
+            imgEl.addEventListener('click', () => {
+              openModal(idol, img);
+            });
+            thumbs.appendChild(imgEl);
+          });
+
+          card.appendChild(thumbs);
+        }
+
+        if (idol.notes && idol.notes.trim()) {
+          const notesEl = document.createElement('div');
+          notesEl.className = 'card-notes';
+          notesEl.textContent = idol.notes;
+          card.appendChild(notesEl);
+        }
+
+        const footer = document.createElement('div');
+        footer.className = 'card-footer';
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-danger';
+        delBtn.textContent = '削除';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`「${idol.name}」を削除しますか？`)) return;
+          await deleteIdol(idol.id);
+          idolCache = idolCache.filter((x) => x.id !== idol.id);
+          renderList();
+        });
+
+        footer.appendChild(delBtn);
+        card.appendChild(footer);
+
+        listContainer.appendChild(card);
+      }
+    }
+
+    // ====== モーダル関連 ======
+    function openModal(idol, image) {
+      modalImage.src = image.dataUrl;
+      modalName.textContent = idol.name || '';
+      modalGroup.textContent = idol.group || '';
+      modalBackdrop.classList.add('show');
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove('show');
+      modalImage.src = '';
+    }
+
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) {
+        closeModal();
+      }
+    });
+    modalCloseBtn.addEventListener('click', closeModal);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // ====== フォーム送信 ======
+    idolForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name = nameInput.value.trim();
+      const group = groupInput.value.trim();
+      const notes = notesInput.value.trim();
+      const files = Array.from(imagesInput.files || []);
+
+      if (!name) {
+        alert('名前は必須です。');
+        return;
+      }
+
+      // 画像をDataURLとして読み込み
+      const images = [];
+      for (const file of files) {
+        try {
+          const dataUrl = await readFileAsDataURL(file);
+          images.push({
+            id: createId(),
+            name: file.name,
+            dataUrl
+          });
+        } catch (err) {
+          console.error('画像読み込みエラー', err);
+          alert('一部の画像の読み込みに失敗しました。');
+        }
+      }
+
+      const idol = {
+        id: createId(),
+        name,
+        group,
+        notes,
+        images,
+        createdAt: new Date().toISOString()
+      };
+
+      try {
+        await saveIdol(idol);
+        idolCache.push(idol);
+        idolForm.reset();
+        renderList();
+      } catch (err) {
+        console.error(err);
+        alert('保存中にエラーが発生しました。');
+      }
+    });
+
+    // ====== 検索 ======
+    searchNameInput.addEventListener('input', renderList);
+    searchGroupInput.addEventListener('input', renderList);
+    clearFilterBtn.addEventListener('click', () => {
+      searchNameInput.value = '';
+      searchGroupInput.value = '';
+      renderList();
+    });
+
+    // ====== 初期化 ======
+    (async function init() {
+      try {
+        idolCache = await getAllIdols();
+      } catch (err) {
+        console.error('IndexedDB 読み込みエラー', err);
+        idolCache = [];
+      }
+      renderList();
+    })();
+  </script>
+</body>
+</html>
